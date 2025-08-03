@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" class="full">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sample</title>
+  <style>
+    .full {
+      padding: 0;
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+
+<body class="full">
+  <div style="margin: 10px auto; width: 90%;">
+    <iframe id="frame" src="./index.html?debug=1&value={}&lang=json&source=monaco-editor-msg" frameborder="0"
+      style="width: 100%; height: 300px; border: 1px solid #eee; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);"></iframe>
+
+    <button onclick="updateContent()">设置内容</button>
+    <button onclick="onDiff()">Diff示例</button>
+  </div>
+
+  <script>
+    /**
+     * @type {HTMLIFrameElement}
+    */
+    const frame = document.getElementById("frame");
+
+    function onDiff() {
+      frame.src = "./index.html?debug=1&source=monaco-editor-msg&mode=diff";
+      frame.addEventListener("load", () => {
+        frame.contentWindow.postMessage({
+          source: "monaco-editor-msg",
+          action: "update-diff",
+          payload: {
+            original: [JSON.stringify({ firstName: "Alan", lastName: "Wei" }, null, 2), "json"],
+            modified: [JSON.stringify({ firstName: "Alan", lastName: "Turing" }, null, 2), "json"],
+          }
+        });
+      });
+    }
+
+    function updateContent() {
+      frame.contentWindow.postMessage({
+        source: "monaco-editor-msg",
+        action: "update-content",
+        payload: {
+          content: `var person = { firstName: "Alan", lastName: "Wei", age: 30 };`,
+          language: "javascript"
+        }
+      });
+    }
+
+    (() => {
+      window.addEventListener("message", msg => {
+        if (msg.data && msg.data.source === "monaco-editor-msg") {
+          console.log("receive monaco editor message: ", msg.data);
+        }
+      });
+
+      frame.addEventListener("load", () => {
+        console.log("iframe is ready");
+      });
+    })();
+
+  </script>
+</body>
+
+</html>
